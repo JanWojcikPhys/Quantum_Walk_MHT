@@ -481,25 +481,25 @@ if __name__ == "__main__":
     mht = qwalk.compute_mht(reset_prob=0.3, num_trials=10, max_steps=1000)
     print(f"MHT without reset: {mht:.2f}")
     
-    # # 3. Run full benchmark
-    # print("\n3. Running full MHT benchmark...")
-    # benchmark = QuantumWalkMHTBenchmark(n_qubits=3)
+    # 3. Run full benchmark
+    print("\n3. Running full MHT benchmark...")
+    benchmark = QuantumWalkMHTBenchmark(n_qubits=3)
     
-    # # Test with smaller parameter set for demonstration
-    # reset_probs = np.linspace(0, 0.3, 20)
-    # noise_levels = [0.0,0.0001,0.001,0.005]  # Reduced for demo
+    # Test with smaller parameter set for demonstration
+    reset_probs = np.linspace(0, 0.3, 20)
+    noise_levels = [0.0,0.0001,0.001,0.005]  # Reduced for demo
     
-    # results = benchmark.run_benchmark(
-    #     reset_probs=reset_probs,
-    #     noise_levels=noise_levels,
-    #     num_trials=100,  # Reduced for faster demo
-    #     max_steps=50
-    # )
+    results = benchmark.run_benchmark(
+        reset_probs=reset_probs,
+        noise_levels=noise_levels,
+        num_trials=100,  # Reduced for faster demo
+        max_steps=50
+    )
     
-    # # 4. Plot results
-    # print("\n4. Plotting MHT curves...")
-    # benchmark.plot_mht_curves(results)
+    # 4. Plot results
+    print("\n4. Plotting MHT curves...")
+    benchmark.plot_mht_curves(results)
     
-    # print("\n" + "="*60)
-    # print("MHT benchmark complete!")
-    # print("Results saved to data/results/")
+    print("\n" + "="*60)
+    print("MHT benchmark complete!")
+    print("Results saved to data/results/")
