@@ -193,15 +193,17 @@ class QuantumWalkMHTCircuit:
         Returns:
             Mean hitting time
         """
+        np.random.seed(51)
         # Setup backend with or without noise
         if noise_strength > 0:
             backend = self.create_noisy_backend(noise_strength)
         else:
             backend = AerSimulator()
-        
+        backend.set_options(seed_simulator=51)
         hitting_times = []
         
         for trial in range(num_trials):
+            np.random.seed(42 + trial)  
             if trial % 10 == 0:
                 print(f"  Trial {trial}/{num_trials}")
             

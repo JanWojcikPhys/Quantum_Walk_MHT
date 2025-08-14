@@ -111,6 +111,7 @@ class ClassicalWalk:
         Returns:
             Array of mean hitting times
         """
+        np.random.seed(51)
         mht_values = []
         
         for r in reset_probs:

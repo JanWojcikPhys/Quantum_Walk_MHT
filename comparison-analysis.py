@@ -281,6 +281,8 @@ def create_summary_table(results: Dict):
 
 # Main execution
 if __name__ == "__main__":
+    np.random.seed(51)
+
     print("="*60)
     print("QUANTUM WALK BENCHMARKING ANALYSIS")
     print("="*60)
