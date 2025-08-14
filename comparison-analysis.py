@@ -7,15 +7,16 @@ import numpy as np
 import matplotlib.pyplot as plt
 from typing import Dict, List, Tuple
 import pandas as pd
+import os
 
 
-def analyze_paper_results(d: int = 13, x0: int = 7):
+def analyze_paper_results(d: int = 12, x0: int = 6):
     """
     Reproduce key results from the paper.
-    Paper uses d=13, starting from center (x0=7).
+    Paper uses d=12, starting from center (x0=6).
     """
-    from classical_walk import ClassicalWalk
-    from quantum_walk import QuantumWalk
+    from classical.classical_walk import ClassicalWalk
+    from quantum.quantum_walk import QuantumWalk
     
     # Setup walks
     classical = ClassicalWalk(d=d, x0=x0, absorbing_sites=[0])
@@ -64,8 +65,17 @@ def analyze_paper_results(d: int = 13, x0: int = 7):
     plt.grid(True, alpha=0.3)
     
     plt.tight_layout()
-    plt.savefig('paper_reproduction.png', dpi=150, bbox_inches='tight')
+    os.makedirs('data/results', exist_ok=True)
+    plt.savefig('data/results/paper_reproduction.png', dpi=150, bbox_inches='tight')
     plt.show()
+    
+    # Save the data
+    np.savez('data/results/paper_reproduction_data.npz',
+             reset_probs=reset_probs,
+             mht_classical=mht_classical,
+             mht_quantum=mht_quantum,
+             d=d, x0=x0,
+             r_optimal=r_optimal)
     
     print(f"\nResults:")
     print(f"Optimal reset rate for quantum walk: r₀ = {r_optimal:.4f}")
@@ -81,8 +91,8 @@ def benchmark_on_small_cycles():
     Run benchmarks on small cycles suitable for quantum computers.
     Uses d=4 (2 qubits) and d=8 (3 qubits).
     """
-    from classical_walk import ClassicalWalk
-    from quantum_walk import QuantumWalk
+    from classical.classical_walk import ClassicalWalk
+    from quantum.quantum_walk import QuantumWalk
     
     cycles = [4, 8]
     results = {}
@@ -131,8 +141,14 @@ def benchmark_on_small_cycles():
     
     plt.suptitle('Quantum Walk Benchmarks on Small Cycles', fontsize=14)
     plt.tight_layout()
-    plt.savefig('small_cycle_benchmarks.png', dpi=150, bbox_inches='tight')
+    os.makedirs('data/results', exist_ok=True)
+    plt.savefig('data/results/small_cycle_benchmarks.png', dpi=150, bbox_inches='tight')
     plt.show()
+    
+    # Save results for each cycle size
+    for d in results:
+        np.savez(f'data/results/cycle_d{d}_benchmark.npz',
+                 **results[d], d=d, x0=d//2)
     
     return results
 
@@ -142,8 +158,8 @@ def analyze_noise_effects(d: int = 8):
     Analyze how noise affects the quantum advantage.
     Simulates different noise levels to show transition from quantum to classical.
     """
-    from classical_walk import ClassicalWalk
-    from quantum_walk import QuantumWalk
+    from classical.classical_walk import ClassicalWalk
+    from quantum.quantum_walk import QuantumWalk
     
     x0 = d // 2
     reset_probs = np.linspace(0, 0.2, 30)
@@ -181,7 +197,8 @@ def analyze_noise_effects(d: int = 8):
     plt.legend(loc='best', ncol=2)
     plt.grid(True, alpha=0.3)
     plt.tight_layout()
-    plt.savefig('noise_transition.png', dpi=150, bbox_inches='tight')
+    os.makedirs('data/results', exist_ok=True)
+    plt.savefig('data/results/noise_transition.png', dpi=150, bbox_inches='tight')
     plt.show()
     
     # Quantify quantum advantage
@@ -206,8 +223,16 @@ def analyze_noise_effects(d: int = 8):
     plt.title('Loss of Quantum Advantage with Noise', fontsize=14)
     plt.grid(True, alpha=0.3)
     plt.tight_layout()
-    plt.savefig('quantum_advantage_vs_noise.png', dpi=150, bbox_inches='tight')
+    os.makedirs('data/results', exist_ok=True)
+    plt.savefig('data/results/quantum_advantage_vs_noise.png', dpi=150, bbox_inches='tight')
     plt.show()
+    
+    # Save noise analysis data
+    np.savez('data/results/noise_analysis.npz',
+             noise_levels=noise_levels,
+             quantum_advantage=quantum_advantage,
+             reset_probs=reset_probs,
+             d=d)
     
     return noise_levels, quantum_advantage
 
@@ -263,7 +288,7 @@ if __name__ == "__main__":
     # 1. Reproduce paper results
     print("\n1. REPRODUCING PAPER RESULTS (d=13)")
     print("-"*40)
-    paper_results = analyze_paper_results(d=13, x0=7)
+    paper_results = analyze_paper_results(d=12, x0=6)
     
     # 2. Benchmark on small cycles
     print("\n2. BENCHMARKING SMALL CYCLES (QUANTUM COMPUTER READY)")
@@ -280,10 +305,11 @@ if __name__ == "__main__":
     summary = create_summary_table(small_cycle_results)
     
     # Save all results
-    print("\nSaving all results to 'benchmark_analysis.npz'...")
-    np.savez('benchmark_analysis.npz',
+    print("\nSaving all results to 'data/results/benchmark_analysis.npz'...")
+    os.makedirs('data/results', exist_ok=True)
+    np.savez('data/results/benchmark_analysis.npz',
              paper_results=paper_results,
              small_cycles=small_cycle_results,
              noise_analysis=noise_analysis)
     
-    print("\nAnalysis complete! Check the generated plots and data files.")
+    print("\nAnalysis complete! Check the data/results/ folder for all outputs.")
