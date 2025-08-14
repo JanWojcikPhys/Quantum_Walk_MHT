@@ -286,8 +286,8 @@ class QuantumWalk:
 # Example usage
 if __name__ == "__main__":
     # Test quantum walk with proper MHT calculation
-    d = 8  # Cycle size
-    x0 = 4  # Start from middle
+    d = 16  # Cycle size
+    x0 = 8  # Start from middle
     
     # Create quantum walker
     qwalker = QuantumWalk(d=d, x0=x0, coin_angle=np.pi/4)
@@ -295,7 +295,7 @@ if __name__ == "__main__":
     print(f"Quantum walk: d={d}, x0={x0}, coin_angle=π/4")
     
     # Compute MHT curve with proper absorption tracking
-    reset_probs = np.linspace(0, 0.04, 20)
+    reset_probs = np.linspace(0, 0.3, 5)
     mht_values = qwalker.compute_mht_curve(reset_probs, num_trials=1000, t_max=1000)
     
     # Plot results

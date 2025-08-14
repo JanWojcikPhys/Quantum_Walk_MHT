@@ -6,7 +6,7 @@ Focused on Mean Hitting Time (MHT) calculation with absorption detection
 import numpy as np
 from typing import List, Optional, Dict, Tuple
 from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister
-from qiskit import transpile, execute
+from qiskit import transpile
 from qiskit_aer import AerSimulator
 from qiskit_aer.noise import NoiseModel, depolarizing_error
 from qiskit.quantum_info import Statevector
@@ -33,7 +33,7 @@ class QuantumWalkMHTCircuit:
         self.coin_angle = coin_angle
         
         # Initial position (middle of cycle)
-        self.x0 = self.d // 2  # For 3 qubits: 4 (binary 100)
+        self.x0 = self.d // 2 -1 # For 3 qubits: 4 (binary 100)
         
         # Absorbing position (e.g., 111 for 3 qubits = position 7)
         self.absorbing_position = self.d - 1  # Position 2^n - 1
@@ -90,36 +90,48 @@ class QuantumWalkMHTCircuit:
         
         For 3 qubits: checks if position = 111 (position 7)
         """
-        # Multi-controlled X: if all position qubits are 1, flip ancilla
-        if len(pos_qubits) == 1:
-            qc.cx(pos_qubits[0], ancilla_absorb)
-        elif len(pos_qubits) == 2:
-            qc.ccx(pos_qubits[0], pos_qubits[1], ancilla_absorb)
-        elif len(pos_qubits) == 3:
-            qc.ccx(pos_qubits[0], pos_qubits[1], ancilla_absorb)
-            qc.ccx(pos_qubits[2], ancilla_absorb, ancilla_absorb)
-            qc.ccx(pos_qubits[0], pos_qubits[1], ancilla_absorb)
-        else:
-            qc.mcx(pos_qubits, ancilla_absorb)
+        
+        qc.mcx(pos_qubits, ancilla_absorb)
     
-    def create_mht_circuit(self, max_steps: int) -> QuantumCircuit:
+    def reset_to_initial_state(self, qc: QuantumCircuit, pos_qubits: List[int], coin_qubit: int, ancilla_absorb: int):
+        """
+        Reset position and coin qubits to initial state.
+        """
+        # Reset all position qubits to |0⟩
+        for q in pos_qubits:
+            qc.reset(q)
+        
+        # Reset coin qubit to |0⟩
+        qc.reset(coin_qubit)
+        qc.reset(ancilla_absorb)
+        
+        # Set position to x0
+        x0_binary = format(self.x0, f'0{self.n_pos}b')
+        for i, bit in enumerate(x0_binary[::-1]):
+            if bit == '1':
+                qc.x(pos_qubits[i])
+    
+    def create_mht_circuit(self, max_steps: int, reset_prob: float = 0.0) -> QuantumCircuit:
         """
         Create circuit for single MHT trial.
         Walks until absorption or max_steps reached.
         
-        Returns circuit that measures ancilla to check absorption.
+        Args:
+            max_steps: Maximum number of steps
+            reset_prob: Probability of resetting to initial position at each step
+        
+        Returns circuit that measures ancilla to check absorption at each step.
         """
         # Quantum registers
         pos_reg = QuantumRegister(self.n_pos, 'pos')
         coin_reg = QuantumRegister(1, 'coin')
-        ancilla_shift = QuantumRegister(1, 'anc_shift')
         ancilla_absorb = QuantumRegister(1, 'anc_absorb')
         
-        # Classical register for absorption measurement
-        creg = ClassicalRegister(1, 'absorbed')
+        # Classical register for absorption measurement at each step
+        creg = ClassicalRegister(max_steps, 'absorbed')
         
         # Create circuit
-        qc = QuantumCircuit(pos_reg, coin_reg, ancilla_shift, ancilla_absorb, creg)
+        qc = QuantumCircuit(pos_reg, coin_reg,  ancilla_absorb, creg)
         
         # Initialize position to x0 (middle)
         x0_binary = format(self.x0, f'0{self.n_pos}b')
@@ -132,52 +144,97 @@ class QuantumWalkMHTCircuit:
         
         # Apply quantum walk steps with absorption check
         for step in range(max_steps):
-            # Apply coin operator
-            self.create_coin_operator(qc, coin_reg[0])
+            # Probabilistic reset before each step (except first)
+            if reset_prob > 0 and step > 0:
+                if np.random.random() < reset_prob:
+                    self.reset_to_initial_state(qc, list(pos_reg), coin_reg[0],ancilla_absorb[0])
+                else:
             
-            # Apply shift operator
-            self.create_shift_operator(qc, list(pos_reg), coin_reg[0])
+                    # Apply coin operator
+                    self.create_coin_operator(qc, coin_reg[0])
+                    
+                    # Apply shift operator
+                    self.create_shift_operator(qc, list(pos_reg), coin_reg[0])
+                    
+                    qc.barrier()
+                    
+                    # Check for absorption (if at position 111 for 3 qubits)
+                    self.create_absorption_check(qc, list(pos_reg), ancilla_absorb[0])
+                    
+                    # Measure absorption ancilla to dedicated classical bit for this step
+                    qc.measure(ancilla_absorb[0], creg[step])
+                    
+                    # Reset absorption ancilla for next step (if not absorbed)
+                    qc.reset(ancilla_absorb[0])
+                    
+                    qc.barrier()
+            else:
             
-            qc.barrier()
-            
-            # Check for absorption (if at position 111 for 3 qubits)
-            self.create_absorption_check(qc, list(pos_reg), ancilla_absorb[0])
-            
-            # Measure absorption ancilla
-            qc.measure(ancilla_absorb[0], creg[0])
-            
-            # Reset absorption ancilla for next step (if not absorbed)
-            qc.reset(ancilla_absorb[0])
-            
-            qc.barrier()
+                # Apply coin operator
+                self.create_coin_operator(qc, coin_reg[0])
+                
+                # Apply shift operator
+                self.create_shift_operator(qc, list(pos_reg), coin_reg[0])
+                
+                qc.barrier()
+                
+                # Check for absorption (if at position 111 for 3 qubits)
+                self.create_absorption_check(qc, list(pos_reg), ancilla_absorb[0])
+                
+                # Measure absorption ancilla to dedicated classical bit for this step
+                qc.measure(ancilla_absorb[0], creg[step])
+                
+                # Reset absorption ancilla for next step (if not absorbed)
+                qc.reset(ancilla_absorb[0])
+                
+                qc.barrier()
         
         return qc
     
     def run_single_mht_trial(self, max_steps: int = 100, 
-                            backend: Optional[AerSimulator] = None) -> int:
+                            backend: Optional[AerSimulator] = None,
+                            reset_prob: float = 0.0) -> float:
         """
         Run a single trial to measure hitting time.
-        Returns the step at which absorption occurred, or max_steps if not absorbed.
+        Returns the average hitting time across all shots.
+        Applies physicality constraint: discard results where t <= d/2.
         """
         if backend is None:
             backend = AerSimulator()
         
-        # For each step, check if absorbed
-        for t in range(1, max_steps + 1):
-            # Create circuit up to step t
-            qc = self.create_mht_circuit(t)
-            
-            # Execute circuit
-            job = backend.run(transpile(qc, backend), shots=1)
-            result = job.result()
-            counts = result.get_counts()
-            
-            # Check if absorbed (measurement = '1')
-            for bitstring in counts:
-                if bitstring == '1':
-                    return t  # Absorbed at step t
+        # Create circuit for full max_steps
+        qc = self.create_mht_circuit(max_steps, reset_prob)
         
-        return max_steps  # Not absorbed within max_steps
+        # Execute circuit
+        job = backend.run(transpile(qc, backend), shots=10000)
+        result = job.result()
+        counts = result.get_counts()
+        
+        hitting_times = []
+        min_physical_time = self.d // 2  # Physicality constraint: t > d/2
+        
+        # Process each shot outcome
+        for bitstring, count in counts.items():
+            # Find first '1' in bitstring (absorption step)
+            first_absorption = max_steps  # Default if no absorption
+            
+            # Bitstring is in reverse order: rightmost bit is step 0
+            for step in range(max_steps):
+                if bitstring[-(step+1)] == '1':  # Check bit for this step
+                    first_absorption = step + 1  # 1-indexed
+                    break
+            
+            # Apply physicality constraint: only keep results where t > d/2
+            if first_absorption > min_physical_time:
+                # Add this hitting time 'count' number of times
+                hitting_times.extend([first_absorption] * count)
+        
+        # Return average hitting time for this trial (only physical results)
+        if len(hitting_times) > 0:
+            return np.mean(hitting_times)
+        else:
+            # If all results were unphysical, return a large value
+            return max_steps
     
     def compute_mht(self, reset_prob: float = 0.0, num_trials: int = 100, 
                    max_steps: int = 100, noise_strength: float = 0.0) -> float:
@@ -193,25 +250,22 @@ class QuantumWalkMHTCircuit:
         Returns:
             Mean hitting time
         """
-        np.random.seed(51)
+        #np.random.seed(51)
         # Setup backend with or without noise
         if noise_strength > 0:
             backend = self.create_noisy_backend(noise_strength)
         else:
             backend = AerSimulator()
-        backend.set_options(seed_simulator=51)
+        #backend.set_options(seed_simulator=51)
         hitting_times = []
         
         for trial in range(num_trials):
-            np.random.seed(42 + trial)  
+            #np.random.seed(42 + trial)  
             if trial % 10 == 0:
                 print(f"  Trial {trial}/{num_trials}")
             
-            # Run trial with possible reset
-            if reset_prob > 0:
-                ht = self.run_mht_trial_with_reset(reset_prob, max_steps, backend)
-            else:
-                ht = self.run_single_mht_trial(max_steps, backend)
+            # Run trial with reset probability
+            ht = self.run_single_mht_trial(max_steps, backend, reset_prob)
             
             hitting_times.append(ht)
         
@@ -220,29 +274,7 @@ class QuantumWalkMHTCircuit:
         
         print(f"MHT = {mht:.2f} ± {std:.2f} (from {num_trials} trials)")
         return mht
-    
-    def run_mht_trial_with_reset(self, reset_prob: float, max_steps: int,
-                                backend: AerSimulator) -> int:
-        """
-        Run MHT trial with stochastic resetting.
-        """
-        total_steps = 0
-        
-        while total_steps < max_steps:
-            # Check for reset
-            if np.random.random() < reset_prob:
-                # Reset - start over but count total steps
-                steps_this_run = self.run_single_mht_trial(max_steps - total_steps, backend)
-                total_steps += steps_this_run
-                
-                if steps_this_run < max_steps - total_steps:
-                    # Absorbed
-                    return total_steps
-            else:
-                # Normal walk
-                return self.run_single_mht_trial(max_steps, backend)
-        
-        return max_steps
+
     
     def compute_mht_curve(self, reset_probs: np.ndarray, num_trials: int = 100,
                          max_steps: int = 100, noise_strength: float = 0.0) -> np.ndarray:
@@ -274,9 +306,11 @@ class QuantumWalkMHTCircuit:
         # Add depolarizing error
         error_1q = depolarizing_error(noise_strength, 1)
         error_2q = depolarizing_error(noise_strength, 2)
+        error_3q = depolarizing_error(noise_strength, 3)
         
-        noise_model.add_all_qubit_quantum_error(error_1q, ['x', 'ry', 'h', 'reset'])
-        noise_model.add_all_qubit_quantum_error(error_2q, ['cx', 'ccx'])
+        noise_model.add_all_qubit_quantum_error(error_1q, ['x', 'ry', 'h'])
+        noise_model.add_all_qubit_quantum_error(error_2q, ['cx'])
+        noise_model.add_all_qubit_quantum_error(error_3q, ['ccx'])
         
         return AerSimulator(noise_model=noise_model)
     
@@ -288,10 +322,9 @@ class QuantumWalkMHTCircuit:
         # Create circuit without absorption check
         pos_reg = QuantumRegister(self.n_pos, 'pos')
         coin_reg = QuantumRegister(1, 'coin')
-        ancilla_shift = QuantumRegister(1, 'anc')
         creg = ClassicalRegister(self.n_pos, 'meas')
         
-        qc = QuantumCircuit(pos_reg, coin_reg, ancilla_shift, creg)
+        qc = QuantumCircuit(pos_reg, coin_reg, creg)
         
         # Initialize position
         x0_binary = format(self.x0, f'0{self.n_pos}b')
@@ -441,32 +474,32 @@ if __name__ == "__main__":
     
     # 1. Visualize walk distribution (sanity check)
     print("\n1. Visualizing quantum walk distribution...")
-    qwalk.visualize_walk_distribution(num_steps=10, shots=1000)
+    #qwalk.visualize_walk_distribution(num_steps=3, shots=10000)
     
     # 2. Compute single MHT value
     print("\n2. Computing MHT for single configuration...")
-    mht = qwalk.compute_mht(reset_prob=0.0, num_trials=50, max_steps=100)
+    mht = qwalk.compute_mht(reset_prob=0.3, num_trials=10, max_steps=1000)
     print(f"MHT without reset: {mht:.2f}")
     
-    # 3. Run full benchmark
-    print("\n3. Running full MHT benchmark...")
-    benchmark = QuantumWalkMHTBenchmark(n_qubits=3)
+    # # 3. Run full benchmark
+    # print("\n3. Running full MHT benchmark...")
+    # benchmark = QuantumWalkMHTBenchmark(n_qubits=3)
     
-    # Test with smaller parameter set for demonstration
-    reset_probs = np.array([0.0, 0.02, 0.05, 0.08, 0.1])
-    noise_levels = [0.0, 0.01, 0.05]
+    # # Test with smaller parameter set for demonstration
+    # reset_probs = np.linspace(0, 0.3, 20)
+    # noise_levels = [0.0,0.0001,0.001,0.005]  # Reduced for demo
     
-    results = benchmark.run_benchmark(
-        reset_probs=reset_probs,
-        noise_levels=noise_levels,
-        num_trials=30,  # Reduced for faster demo
-        max_steps=100
-    )
+    # results = benchmark.run_benchmark(
+    #     reset_probs=reset_probs,
+    #     noise_levels=noise_levels,
+    #     num_trials=100,  # Reduced for faster demo
+    #     max_steps=50
+    # )
     
-    # 4. Plot results
-    print("\n4. Plotting MHT curves...")
-    benchmark.plot_mht_curves(results)
+    # # 4. Plot results
+    # print("\n4. Plotting MHT curves...")
+    # benchmark.plot_mht_curves(results)
     
-    print("\n" + "="*60)
-    print("MHT benchmark complete!")
-    print("Results saved to data/results/")
+    # print("\n" + "="*60)
+    # print("MHT benchmark complete!")
+    # print("Results saved to data/results/")
