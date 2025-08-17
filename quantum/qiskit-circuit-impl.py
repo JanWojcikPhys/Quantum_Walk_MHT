@@ -8,7 +8,7 @@ from typing import List, Optional, Dict, Tuple
 from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister
 from qiskit import transpile
 from qiskit_aer import AerSimulator
-from qiskit_aer.noise import NoiseModel, depolarizing_error
+from qiskit_aer.noise import NoiseModel, depolarizing_error,phase_damping_error
 from qiskit.quantum_info import Statevector
 import matplotlib.pyplot as plt
 import os
@@ -206,7 +206,7 @@ class QuantumWalkMHTCircuit:
         qc = self.create_mht_circuit(max_steps, reset_prob)
         
         # Execute circuit
-        job = backend.run(transpile(qc, backend), shots=10000)
+        job = backend.run(transpile(qc, backend), shots=100)
         result = job.result()
         counts = result.get_counts()
         
@@ -478,7 +478,7 @@ if __name__ == "__main__":
     
     # 2. Compute single MHT value
     print("\n2. Computing MHT for single configuration...")
-    mht = qwalk.compute_mht(reset_prob=0.3, num_trials=10, max_steps=1000)
+    mht = qwalk.compute_mht(reset_prob=0.15, num_trials=10, max_steps=100)
     print(f"MHT without reset: {mht:.2f}")
     
     # 3. Run full benchmark
@@ -486,14 +486,14 @@ if __name__ == "__main__":
     benchmark = QuantumWalkMHTBenchmark(n_qubits=3)
     
     # Test with smaller parameter set for demonstration
-    reset_probs = np.linspace(0, 0.3, 20)
-    noise_levels = [0.0,0.0001,0.001,0.005]  # Reduced for demo
+    reset_probs = np.linspace(0, 0.3, 2)
+    noise_levels = [0.0,0.001]  # Reduced for demo
     
     results = benchmark.run_benchmark(
         reset_probs=reset_probs,
         noise_levels=noise_levels,
-        num_trials=100,  # Reduced for faster demo
-        max_steps=50
+        num_trials=10000,  # Reduced for faster demo
+        max_steps=1000
     )
     
     # 4. Plot results
