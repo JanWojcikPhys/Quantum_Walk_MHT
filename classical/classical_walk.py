@@ -143,8 +143,8 @@ class ClassicalWalk:
 # Example usage and testing
 if __name__ == "__main__":
     # Test on a small cycle
-    d = 4  # Cycle size
-    x0 = 2  # Start from middle
+    d = 16  # Cycle size
+    x0 = 5  # Start from middle
     
     # Create walker
     walker = ClassicalWalk(d=d, x0=x0, absorbing_sites=[0])
@@ -154,8 +154,8 @@ if __name__ == "__main__":
     print(f"Single walk steps: {walker.walk_until_absorption()}")
     
     # Compute MHT curve
-    reset_probs = np.linspace(0, 0.3, 20)
-    mht_values = walker.compute_mht_curve(reset_probs, num_trials=5000)
+    reset_probs = np.linspace(0, 0.15, 10)
+    mht_values = walker.compute_mht_curve(reset_probs, num_trials=10000)
     
     # Plot results
     walker.plot_mht_curve(reset_probs, mht_values, 
