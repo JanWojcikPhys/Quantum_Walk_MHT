@@ -1,0 +1,11 @@
+{
+  "trial_number": 4,
+  "reset_prob": 0.0,
+  "mean_hitting_time": 9.0,
+  "individual_hitting_times": [
+    9
+  ],
+  "num_valid_hits": 1,
+  "execution_time": 51.24043869972229,
+  "timestamp": 1756317546.445695
+}

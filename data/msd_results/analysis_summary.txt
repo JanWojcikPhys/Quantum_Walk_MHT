@@ -1,0 +1,68 @@
+
+================================================================================
+MSD ANALYSIS SUMMARY
+================================================================================
+System Parameters: d=16, x0=8, coin_angle=0.785
+Noise levels tested: [0.0, 0.05, 0.1, 0.2, 0.5, 1]
+
+DEPOLARIZING NOISE:
+----------------------------------------
+  γ = 0.000: Final MSD = 14.75
+  γ = 0.050: Final MSD = 13.44
+  γ = 0.100: Final MSD = 12.31
+  γ = 0.200: Final MSD = 10.51
+  γ = 0.500: Final MSD = 7.71
+  γ = 1.000: Final MSD = 7.00
+  Max reduction: 52.5% (at γ = 1.000)
+
+AMPLITUDE DAMPING NOISE:
+----------------------------------------
+  γ = 0.000: Final MSD = 14.75
+  γ = 0.050: Final MSD = 14.11
+  γ = 0.100: Final MSD = 13.52
+  γ = 0.200: Final MSD = 12.51
+  γ = 0.500: Final MSD = 10.38
+  γ = 1.000: Final MSD = 7.00
+  Max reduction: 52.5% (at γ = 1.000)
+
+PHASE DAMPING NOISE:
+----------------------------------------
+  γ = 0.000: Final MSD = 14.75
+  γ = 0.050: Final MSD = 14.33
+  γ = 0.100: Final MSD = 13.91
+  γ = 0.200: Final MSD = 13.08
+  γ = 0.500: Final MSD = 10.69
+  γ = 1.000: Final MSD = 7.00
+  Max reduction: 52.5% (at γ = 1.000)
+
+BIT FLIP NOISE:
+----------------------------------------
+  γ = 0.000: Final MSD = 14.75
+  γ = 0.050: Final MSD = 13.16
+  γ = 0.100: Final MSD = 11.79
+  γ = 0.200: Final MSD = 9.62
+  γ = 0.500: Final MSD = 7.00
+  γ = 1.000: Final MSD = 14.75
+  Max reduction: 0.0% (at γ = 1.000)
+
+PHASE FLIP NOISE:
+----------------------------------------
+  γ = 0.000: Final MSD = 14.75
+  γ = 0.050: Final MSD = 13.16
+  γ = 0.100: Final MSD = 11.79
+  γ = 0.200: Final MSD = 9.62
+  γ = 0.500: Final MSD = 7.00
+  γ = 1.000: Final MSD = 14.75
+  Max reduction: 0.0% (at γ = 1.000)
+
+HADAMARD NOISE:
+----------------------------------------
+  γ = 0.000: Final MSD = 14.75
+  γ = 0.050: Final MSD = 14.62
+  γ = 0.100: Final MSD = 14.58
+  γ = 0.200: Final MSD = 14.79
+  γ = 0.500: Final MSD = 18.73
+  γ = 1.000: Final MSD = 49.00
+  Max reduction: -232.2% (at γ = 1.000)
+
+================================================================================

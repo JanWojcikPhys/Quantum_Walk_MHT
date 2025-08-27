@@ -44,7 +44,7 @@ class QuantumWalkMHTCircuit:
         """
         Apply coin operator: rotation by coin_angle.
         """
-        qc.ry(2 * self.coin_angle, coin_qubit)
+        qc.h( coin_qubit)
         
     
     def create_shift_operator(self, qc: QuantumCircuit, pos_qubits: List[int], 
@@ -517,7 +517,7 @@ if __name__ == "__main__":
     
     # Test with smaller parameter set for demonstration
     reset_probs = np.linspace(0, 0.1, 5)
-    noise_levels = [0.001,0.005]  # Reduced for demo
+    noise_levels = [0.0001,0.0005]  # Reduced for demo
     
     # Example: Run with phase damping error
     results = benchmark.run_benchmark(
