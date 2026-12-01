@@ -274,7 +274,7 @@ if __name__ == "__main__":
     print("="*60)
     print("QUANTUM WALK WITH KRAUS EVOLUTION AND QUANTUM CHANNELS")
     print("="*60)
-    d = 12
+    d = 8
     x0 = d // 2
     qwalk = KrausQuantumWalk(d=d, x0=x0, coin_angle=np.pi/4)
     print(f"Quantum walk: d={d}, x0={x0}, absorbing at {qwalk.absorbing_sites}")
